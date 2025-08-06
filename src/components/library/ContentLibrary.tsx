@@ -66,7 +66,7 @@ export const ContentLibrary = ({ userId }: ContentLibraryProps) => {
     try {
       // Delete from database
       const { error: dbError } = await supabase
-        .from('content')
+        .from('generated_content')
         .delete()
         .eq('id', id);
 

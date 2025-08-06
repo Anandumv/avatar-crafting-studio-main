@@ -161,7 +161,7 @@ export class GeminiVeoService {
 
       if (error) throw error;
 
-      return data.file_url;
+      return data.public_url;
     } catch (error) {
       console.error('Error saving mock video:', error);
       throw error;
@@ -182,7 +182,7 @@ export class GeminiVeoService {
 
       // In real implementation, you'd check the actual status from Gemini API
       return {
-        videoUrl: data.file_url,
+        videoUrl: data.public_url,
         status: 'completed',
         jobId
       };

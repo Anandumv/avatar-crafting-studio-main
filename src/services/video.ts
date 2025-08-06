@@ -97,7 +97,7 @@ export class VideoService {
 
       if (error) throw error;
 
-      return data.file_url;
+      return data.public_url;
     } catch (error) {
       console.error('Error creating mock video:', error);
       throw error;
@@ -164,7 +164,7 @@ export class VideoService {
       }
 
       return {
-        videoUrl: data.file_url,
+        videoUrl: data.public_url,
         status: 'completed', // In a real implementation, this would check the actual status
         jobId
       };
