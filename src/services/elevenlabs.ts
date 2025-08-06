@@ -133,15 +133,17 @@ export class ElevenLabsService {
         .from('generated-content')
         .getPublicUrl(filename);
 
-      // Save metadata to database
+      // Save metadata to database - using 'content' table that exists
       await supabase
-        .from('generated_content')
+        .from('content')
         .insert({
           user_id: userId,
           type: 'audio',
-          file_path: filename,
-          public_url: publicUrl,
-          metadata
+          file_url: publicUrl,
+          metadata: {
+            ...metadata,
+            file_path: filename
+          }
         });
 
       return publicUrl;
@@ -170,17 +172,17 @@ export class ElevenLabsService {
       
       // If persona has a voice model, try to use it
       if (persona.voice_model_path) {
-        // In production, you'd store the ElevenLabs voice_id in the persona record
-        // For now, we'll check if there's a cloned voice ID stored
-        const voiceData = await supabase
-          .from('persona_voices')
-          .select('elevenlabs_voice_id')
-          .eq('persona_id', personaId)
-          .single();
-          
-        if (voiceData?.elevenlabs_voice_id) {
-          voiceId = voiceData.elevenlabs_voice_id;
-        }
+        // For now, we'll use the default voice since we don't have persona_voices table
+        // In future, you could add elevenlabs_voice_id to personas table
+        // const voiceData = await supabase
+        //   .from('personas')
+        //   .select('elevenlabs_voice_id')
+        //   .eq('id', personaId)
+        //   .single();
+        //   
+        // if (voiceData?.elevenlabs_voice_id) {
+        //   voiceId = voiceData.elevenlabs_voice_id;
+        // }
       }
 
       // Adjust voice settings based on persona tone
@@ -266,15 +268,14 @@ export class ElevenLabsService {
         description: `Cloned voice for ${persona.name} persona`
       });
 
-      // Store the voice ID in database
+      // For now, we'll store the voice ID in the persona record itself
+      // You could add an elevenlabs_voice_id column to personas table
       await supabase
-        .from('persona_voices')
-        .upsert({
-          persona_id: personaId,
-          user_id: userId,
-          elevenlabs_voice_id: voiceId,
-          created_at: new Date().toISOString()
-        });
+        .from('personas')
+        .update({
+          voice_model_path: `elevenlabs_${voiceId}` // Store voice ID in existing field
+        })
+        .eq('id', personaId);
 
       return voiceId;
     } catch (error) {

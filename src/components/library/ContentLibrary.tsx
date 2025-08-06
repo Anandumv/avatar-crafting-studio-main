@@ -21,8 +21,7 @@ import {
 interface GeneratedContent {
   id: string;
   type: 'image' | 'audio' | 'video';
-  file_path: string;
-  public_url: string;
+  file_url: string;
   metadata: any;
   created_at: string;
 }
@@ -43,7 +42,7 @@ export const ContentLibrary = ({ userId }: ContentLibraryProps) => {
   const fetchContent = async () => {
     try {
       const { data, error } = await supabase
-        .from('generated_content')
+        .from('content')
         .select('*')
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
@@ -62,18 +61,11 @@ export const ContentLibrary = ({ userId }: ContentLibraryProps) => {
     }
   };
 
-  const deleteContent = async (id: string, filePath: string) => {
+  const deleteContent = async (id: string, fileUrl: string) => {
     try {
-      // Delete from storage
-      const { error: storageError } = await supabase.storage
-        .from('generated-content')
-        .remove([filePath]);
-
-      if (storageError) console.error('Storage deletion error:', storageError);
-
       // Delete from database
       const { error: dbError } = await supabase
-        .from('generated_content')
+        .from('content')
         .delete()
         .eq('id', id);
 
@@ -184,7 +176,7 @@ export const ContentLibrary = ({ userId }: ContentLibraryProps) => {
                     <>
                       <div className="aspect-square relative group">
                         <img
-                          src={item.public_url}
+                          src={item.file_url}
                           alt="Generated content"
                           className="w-full h-full object-cover"
                           onError={(e) => {
@@ -192,13 +184,13 @@ export const ContentLibrary = ({ userId }: ContentLibraryProps) => {
                           }}
                         />
                         <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center space-x-2">
-                          <Button size="sm" variant="secondary" onClick={() => window.open(item.public_url, '_blank')}>
+                          <Button size="sm" variant="secondary" onClick={() => window.open(item.file_url, '_blank')}>
                             <Eye className="h-4 w-4" />
                           </Button>
-                          <Button size="sm" variant="secondary" onClick={() => downloadContent(item.public_url, `image-${item.id}.png`)}>
+                          <Button size="sm" variant="secondary" onClick={() => downloadContent(item.file_url, `image-${item.id}.png`)}>
                             <Download className="h-4 w-4" />
                           </Button>
-                          <Button size="sm" variant="destructive" onClick={() => deleteContent(item.id, item.file_path)}>
+                          <Button size="sm" variant="destructive" onClick={() => deleteContent(item.id, item.file_url)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -231,15 +223,15 @@ export const ContentLibrary = ({ userId }: ContentLibraryProps) => {
                         </div>
                         <div className="flex space-x-1">
                           <Button size="sm" variant="outline" onClick={() => {
-                            const audio = new Audio(item.public_url);
+                            const audio = new Audio(item.file_url);
                             audio.play().catch(console.error);
                           }}>
                             <Play className="h-4 w-4" />
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => downloadContent(item.public_url, `audio-${item.id}.mp3`)}>
+                          <Button size="sm" variant="outline" onClick={() => downloadContent(item.file_url, `audio-${item.id}.mp3`)}>
                             <Download className="h-4 w-4" />
                           </Button>
-                          <Button size="sm" variant="destructive" onClick={() => deleteContent(item.id, item.file_path)}>
+                          <Button size="sm" variant="destructive" onClick={() => deleteContent(item.id, item.file_url)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -257,10 +249,10 @@ export const ContentLibrary = ({ userId }: ContentLibraryProps) => {
                         </div>
                         <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
                           <div className="flex space-x-1">
-                            <Button size="sm" variant="secondary" onClick={() => window.open(item.public_url, '_blank')}>
+                            <Button size="sm" variant="secondary" onClick={() => window.open(item.file_url, '_blank')}>
                               <Eye className="h-4 w-4" />
                             </Button>
-                            <Button size="sm" variant="destructive" onClick={() => deleteContent(item.id, item.file_path)}>
+                            <Button size="sm" variant="destructive" onClick={() => deleteContent(item.id, item.file_url)}>
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </div>

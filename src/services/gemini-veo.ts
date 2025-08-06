@@ -143,22 +143,24 @@ export class GeminiVeoService {
     try {
       const filename = `generated-videos/${userId}/${Date.now()}-gemini-veo.mp4`;
       
-      // Create database entry for the video
+      // Create database entry for the video - using 'content' table that exists
       const { data, error } = await supabase
-        .from('generated_content')
+        .from('content')
         .insert({
           user_id: userId,
           type: 'video',
-          file_path: filename,
-          public_url: `https://example.com/gemini-veo-${Date.now()}.mp4`, // Mock URL
-          metadata
+          file_url: `https://example.com/gemini-veo-${Date.now()}.mp4`, // Mock URL
+          metadata: {
+            ...metadata,
+            file_path: filename
+          }
         })
         .select()
         .single();
 
       if (error) throw error;
 
-      return data.public_url;
+      return data.file_url;
     } catch (error) {
       console.error('Error saving mock video:', error);
       throw error;
@@ -168,7 +170,7 @@ export class GeminiVeoService {
   async checkVideoStatus(jobId: string): Promise<VideoGenerationResult> {
     try {
       const { data, error } = await supabase
-        .from('generated_content')
+        .from('content')
         .select('*')
         .eq('metadata->>job_id', jobId)
         .single();
@@ -179,7 +181,7 @@ export class GeminiVeoService {
 
       // In real implementation, you'd check the actual status from Gemini API
       return {
-        videoUrl: data.public_url,
+        videoUrl: data.file_url,
         status: 'completed',
         jobId
       };

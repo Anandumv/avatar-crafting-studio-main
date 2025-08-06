@@ -249,17 +249,17 @@ export class OpenAIService {
         .from('generated-content')
         .getPublicUrl(filename);
 
-      // Save metadata to database
+      // Save metadata to database - using 'content' table that exists
       await supabase
-        .from('generated_content')
+        .from('content')
         .insert({
           user_id: userId,
           type: 'image',
-          file_path: filename,
-          public_url: publicUrl,
+          file_url: publicUrl,
           metadata: {
             ...metadata,
-            original_url: imageUrl
+            original_url: imageUrl,
+            file_path: filename
           }
         });
 
