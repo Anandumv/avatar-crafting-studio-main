@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "@/hooks/use-toast";
 import { 
   Video, 
@@ -17,10 +18,14 @@ import {
   Sparkles,
   Settings,
   Eye,
-  Upload
+  Upload,
+  ImageIcon,
+  Mic
 } from "lucide-react";
 import { Persona } from "@/types/persona";
 import { videoService } from "@/services/video";
+import { imageToVideoService } from "@/services/image-to-video";
+import { ImageSelector } from "./ImageSelector";
 import { supabase } from "@/integrations/supabase/client";
 
 interface VideoStudioProps {
@@ -52,16 +57,29 @@ const BACKGROUNDS = [
 export const VideoStudio = ({ personas }: VideoStudioProps) => {
   const [script, setScript] = useState("");
   const [selectedPersona, setSelectedPersona] = useState("");
+  const [selectedImageUrl, setSelectedImageUrl] = useState<string>("");
   const [videoStyle, setVideoStyle] = useState("talking-head");
   const [duration, setDuration] = useState("30");
   const [background, setBackground] = useState("studio");
   const [usePersona, setUsePersona] = useState(true);
+  const [useImageToVideo, setUseImageToVideo] = useState(true);
   const [includeSubtitles, setIncludeSubtitles] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [generatedVideo, setGeneratedVideo] = useState<string | null>(null);
+  const [generatedAudio, setGeneratedAudio] = useState<string | null>(null);
+  const [currentUser, setCurrentUser] = useState<any>(null);
 
   const readyPersonas = personas.filter(p => p.status === 'ready');
+
+  useEffect(() => {
+    // Get current user on component mount
+    const getCurrentUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setCurrentUser(user);
+    };
+    getCurrentUser();
+  }, []);
 
   const handleGenerate = async () => {
     if (!script.trim()) {
@@ -82,28 +100,59 @@ export const VideoStudio = ({ personas }: VideoStudioProps) => {
       return;
     }
 
+    if (useImageToVideo && !selectedImageUrl) {
+      toast({
+        title: "No Image Selected",
+        description: "Please select a source image for video generation",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!currentUser) {
+      toast({
+        title: "Not Authenticated",
+        description: "Please log in to generate videos",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsGenerating(true);
     
     try {
-      // Get current user
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('User not authenticated');
+      let result;
 
-      // Generate video using the video service
-      const result = await videoService.generateVideo({
-        script,
-        personaId: usePersona ? selectedPersona : undefined,
-        style: videoStyle,
-        duration: parseInt(duration),
-        background,
-        includeSubtitles
-      }, user.id);
+      if (useImageToVideo) {
+        // Use image-to-video with ElevenLabs voice
+        result = await imageToVideoService.generateVideoFromImage({
+          script,
+          imageUrl: selectedImageUrl,
+          personaId: usePersona ? selectedPersona : undefined,
+          duration: parseInt(duration),
+          style: videoStyle,
+          background,
+          includeSubtitles
+        }, currentUser.id);
+        
+        setGeneratedAudio(result.audioUrl);
+      } else {
+        // Use traditional video generation
+        result = await videoService.generateVideo({
+          script,
+          personaId: usePersona ? selectedPersona : undefined,
+          style: videoStyle,
+          duration: parseInt(duration),
+          background,
+          includeSubtitles
+        }, currentUser.id);
+      }
       
       setGeneratedVideo(result.videoUrl);
       
       toast({
         title: "Video Generated!",
-        description: `Created ${duration}s video with ${usePersona ? 'your persona' : 'AI avatar'}`,
+        description: `Created ${duration}s video ${useImageToVideo ? 'from your image with voice' : 'with AI avatar'}`,
       });
     } catch (error: any) {
       console.error('Video generation error:', error);
@@ -153,11 +202,23 @@ export const VideoStudio = ({ personas }: VideoStudioProps) => {
                 </div>
               </div>
 
+              {/* Image-to-Video Toggle */}
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label>Image-to-Video Mode</Label>
+                  <p className="text-sm text-muted-foreground">Generate video from your images + voice</p>
+                </div>
+                <Switch
+                  checked={useImageToVideo}
+                  onCheckedChange={setUseImageToVideo}
+                />
+              </div>
+
               {/* Persona Toggle */}
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
                   <Label>Use Persona</Label>
-                  <p className="text-sm text-muted-foreground">Generate with your digital persona</p>
+                  <p className="text-sm text-muted-foreground">Use persona's voice and images</p>
                 </div>
                 <Switch
                   checked={usePersona}
@@ -285,7 +346,7 @@ export const VideoStudio = ({ personas }: VideoStudioProps) => {
               {/* Generate Button */}
               <Button 
                 onClick={handleGenerate}
-                disabled={isGenerating || !script.trim()}
+                disabled={isGenerating || !script.trim() || (useImageToVideo && !selectedImageUrl)}
                 className="w-full bg-gradient-to-r from-primary to-primary/80"
                 size="lg"
               >
@@ -298,6 +359,7 @@ export const VideoStudio = ({ personas }: VideoStudioProps) => {
                   <>
                     <Sparkles className="h-4 w-4 mr-2" />
                     Generate Video
+                    {useImageToVideo && <><ImageIcon className="h-4 w-4 ml-2" /><Mic className="h-4 w-4 ml-1" /></>}
                   </>
                 )}
               </Button>
@@ -311,6 +373,16 @@ export const VideoStudio = ({ personas }: VideoStudioProps) => {
               )}
             </CardContent>
           </Card>
+
+          {/* Image Selection Card - Only show when image-to-video is enabled */}
+          {useImageToVideo && currentUser && (
+            <ImageSelector
+              userId={currentUser.id}
+              personaId={usePersona ? selectedPersona : undefined}
+              selectedImageUrl={selectedImageUrl}
+              onImageSelect={setSelectedImageUrl}
+            />
+          )}
         </div>
 
         {/* Results */}
@@ -369,7 +441,22 @@ export const VideoStudio = ({ personas }: VideoStudioProps) => {
                     <span>Duration: {duration}s</span>
                     <span>Style: {videoStyle}</span>
                     <span>Quality: HD</span>
+                    {useImageToVideo && <span className="flex items-center"><ImageIcon className="h-3 w-3 mr-1" />Image + Voice</span>}
                   </div>
+                  
+                  {/* Audio Player - Show if generated audio exists */}
+                  {generatedAudio && (
+                    <div className="bg-muted/30 rounded-lg p-3">
+                      <div className="flex items-center justify-between mb-2">
+                        <Label className="text-sm font-medium">Generated Audio</Label>
+                        <Badge variant="secondary">ElevenLabs</Badge>
+                      </div>
+                      <audio controls className="w-full h-8">
+                        <source src={generatedAudio} type="audio/mpeg" />
+                        Your browser does not support the audio element.
+                      </audio>
+                    </div>
+                  )}
                   
                   {/* Actions */}
                   <div className="grid grid-cols-3 gap-2">
