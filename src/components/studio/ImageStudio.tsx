@@ -22,6 +22,7 @@ import { Persona } from "@/types/persona";
 import { openaiService } from "@/services/openai";
 import { geminiService } from "@/services/gemini";
 import { supabase } from "@/integrations/supabase/client";
+import { ImagePersistenceDebugger } from "@/utils/debug-image-persistence";
 
 interface ImageStudioProps {
   personas: Persona[];
@@ -54,6 +55,22 @@ export const ImageStudio = ({ personas }: ImageStudioProps) => {
   const [generatedImages, setGeneratedImages] = useState<string[]>([]);
 
   const readyPersonas = personas.filter(p => p.status === 'ready');
+
+  const testImagePersistence = async () => {
+    try {
+      await ImagePersistenceDebugger.runAllTests();
+      toast({
+        title: "Debug Test Passed!",
+        description: "Image persistence is working correctly",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Debug Test Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
 
   const handleGenerate = async () => {
     console.log('🎨 Image generation started');
@@ -306,6 +323,18 @@ export const ImageStudio = ({ personas }: ImageStudioProps) => {
                   </>
                 )}
               </Button>
+              
+              {/* Debug Button - Only show in development */}
+              {process.env.NODE_ENV === 'development' && (
+                <Button 
+                  onClick={testImagePersistence}
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                >
+                  🔍 Debug Image Persistence
+                </Button>
+              )}
             </CardContent>
           </Card>
         </div>

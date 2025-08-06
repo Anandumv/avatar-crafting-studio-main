@@ -250,7 +250,14 @@ export class OpenAIService {
         .getPublicUrl(filename);
 
       // Save metadata to database - using 'generated_content' table with proper RLS
-      await supabase
+      console.log('🎨 Saving image metadata to database...', {
+        user_id: userId,
+        type: 'image',
+        public_url: publicUrl,
+        file_path: filename
+      });
+      
+      const { data: dbData, error: dbError } = await supabase
         .from('generated_content')
         .insert({
           user_id: userId,
@@ -261,8 +268,15 @@ export class OpenAIService {
             ...metadata,
             original_url: imageUrl
           }
-        });
+        })
+        .select();
 
+      if (dbError) {
+        console.error('🎨 Database insert error:', dbError);
+        throw dbError;
+      }
+
+      console.log('🎨 Image metadata saved to database:', dbData);
       return publicUrl;
     } catch (error) {
       console.error('Error saving image to Supabase:', error);

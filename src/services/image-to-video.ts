@@ -152,6 +152,8 @@ export class ImageToVideoService {
    * Get available images for video generation
    */
   async getAvailableImages(userId: string, personaId?: string): Promise<any[]> {
+    console.log('🎨 Getting available images for user:', userId, personaId ? `persona: ${personaId}` : 'all personas');
+    
     let query = supabase
       .from('generated_content')
       .select('id, public_url, metadata, created_at')
@@ -165,7 +167,12 @@ export class ImageToVideoService {
     
     const { data, error } = await query.limit(20);
     
-    if (error) throw error;
+    if (error) {
+      console.error('🎨 Error fetching images:', error);
+      throw error;
+    }
+    
+    console.log('🎨 Found images:', data?.length || 0, data);
     return data || [];
   }
   
