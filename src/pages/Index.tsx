@@ -67,11 +67,11 @@ const Index = () => {
             <div className="space-y-6">
               <h1 className="text-7xl md:text-8xl font-bold">
                 <span className="bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent animate-gradient">
-                  Avatar Studio
+                  InfluAI
                 </span>
               </h1>
               <p className="text-2xl md:text-3xl font-light text-slate-600 dark:text-slate-300 max-w-4xl mx-auto leading-relaxed">
-                Create and customize your own <span className="font-semibold text-purple-600">AI-powered digital avatars</span> with unique personalities, voices, and visual styles
+                Create <span className="font-semibold text-purple-600">AI influencers</span> in minutes - Upload photos, choose voice, start creating content
               </p>
             </div>
 
@@ -218,7 +218,7 @@ const Index = () => {
         <div className="relative container mx-auto px-6 text-center">
           <h2 className="text-5xl md:text-6xl font-bold text-white mb-6">Ready to Create?</h2>
           <p className="text-xl text-white/90 mb-12 max-w-2xl mx-auto">
-            Join thousands of creators using Avatar Studio to build their personalized digital avatars
+            Join thousands of creators using InfluAI to create their AI influencers
           </p>
           <Button 
             size="lg"

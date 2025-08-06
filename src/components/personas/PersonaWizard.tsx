@@ -28,35 +28,16 @@ import {
 
 interface PersonaData {
   name: string;
-  tone: string;
-  base_look: string;
   images: File[];
   selectedVoiceId: string | null;
 }
 
 const STEPS = [
-  { id: 1, title: "Basic Info", icon: User, description: "Name and personality" },
-  { id: 2, title: "Images", icon: Camera, description: "Upload training photos" },
-  { id: 3, title: "Voice", icon: Mic, description: "Choose voice from library" },
-  { id: 4, title: "Settings", icon: Settings, description: "Final configuration" },
+  { id: 1, title: "Photos", icon: Camera, description: "Upload 5+ photos" },
+  { id: 2, title: "Voice", icon: Mic, description: "Choose voice" },
+  { id: 3, title: "Create", icon: Sparkles, description: "Generate influencer" },
 ];
 
-const TONE_OPTIONS = [
-  { value: "professional", label: "Professional", description: "Serious and business-like" },
-  { value: "friendly", label: "Friendly", description: "Warm and approachable" },
-  { value: "creative", label: "Creative", description: "Artistic and expressive" },
-  { value: "confident", label: "Confident", description: "Bold and assertive" },
-  { value: "casual", label: "Casual", description: "Relaxed and informal" },
-  { value: "mysterious", label: "Mysterious", description: "Enigmatic and intriguing" },
-];
-
-const STYLE_OPTIONS = [
-  { value: "realistic", label: "Realistic", description: "Photographic style" },
-  { value: "artistic", label: "Artistic", description: "Stylized illustration" },
-  { value: "anime", label: "Anime", description: "Japanese animation style" },
-  { value: "cinematic", label: "Cinematic", description: "Movie-like quality" },
-  { value: "vintage", label: "Vintage", description: "Classic retro style" },
-];
 
 export const PersonaWizard = () => {
   const [currentStep, setCurrentStep] = useState(1);
@@ -64,8 +45,6 @@ export const PersonaWizard = () => {
   const [isGeneratingName, setIsGeneratingName] = useState(false);
   const [personaData, setPersonaData] = useState<PersonaData>({
     name: "",
-    tone: "",
-    base_look: "",
     images: [],
     selectedVoiceId: null,
   });
@@ -76,25 +55,16 @@ export const PersonaWizard = () => {
   };
 
   const generatePersonaName = async () => {
-    if (!personaData.tone || !personaData.base_look) {
-      toast({
-        title: "Missing Information",
-        description: "Please select both personality tone and visual style first.",
-        variant: "destructive",
-      });
-      return;
-    }
-
     setIsGeneratingName(true);
     try {
       const generatedName = await openaiService.generatePersonaName({
-        tone: personaData.tone,
-        style: personaData.base_look
+        tone: 'creative',
+        style: 'realistic'
       });
       updatePersonaData({ name: generatedName.trim() });
       toast({
         title: "Name Generated!",
-        description: "AI has suggested a name for your avatar.",
+        description: "AI has suggested a name for your influencer.",
       });
     } catch (error) {
       toast({
@@ -122,13 +92,11 @@ export const PersonaWizard = () => {
   const validateStep = (step: number): boolean => {
     switch (step) {
       case 1:
-        return personaData.name.length > 0 && personaData.tone.length > 0;
-      case 2:
         return personaData.images.length >= 5;
-      case 3:
+      case 2:
         return personaData.selectedVoiceId !== null;
-      case 4:
-        return personaData.base_look.length > 0;
+      case 3:
+        return personaData.name.length > 0;
       default:
         return true;
     }
@@ -146,8 +114,8 @@ export const PersonaWizard = () => {
         .insert({
           user_id: user.id,
           name: personaData.name,
-          tone: personaData.tone,
-          base_look: personaData.base_look,
+          tone: "friendly",
+          base_look: "realistic", 
           status: "training",
           training_progress: 0,
         })
@@ -213,9 +181,9 @@ export const PersonaWizard = () => {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-              Create AI Avatar
+              Create AI Influencer
             </h1>
-            <p className="text-muted-foreground">Build your personalized digital avatar</p>
+            <p className="text-muted-foreground">Simple 3-step process</p>
           </div>
           <Button variant="ghost" onClick={() => navigate("/dashboard")}>
             <ChevronLeft className="h-4 w-4 mr-2" />
@@ -283,18 +251,34 @@ export const PersonaWizard = () => {
             <CardDescription>{currentStepData.description}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Step 1: Basic Info */}
+            {/* Step 1: Photos */}
             {currentStep === 1 && (
+              <ImageUpload
+                images={personaData.images}
+                onImagesChange={(images) => updatePersonaData({ images })}
+              />
+            )}
+
+            {/* Step 2: Voice */}
+            {currentStep === 2 && (
+              <VoiceSelector
+                selectedVoiceId={personaData.selectedVoiceId}
+                onVoiceChange={(voiceId) => updatePersonaData({ selectedVoiceId: voiceId })}
+              />
+            )}
+
+            {/* Step 3: Create */}
+            {currentStep === 3 && (
               <div className="space-y-6">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="name">Avatar Name</Label>
+                    <Label htmlFor="name">Influencer Name</Label>
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       onClick={generatePersonaName}
-                      disabled={isGeneratingName || !personaData.tone}
+                      disabled={isGeneratingName}
                       className="text-xs"
                     >
                       {isGeneratingName ? (
@@ -312,92 +296,10 @@ export const PersonaWizard = () => {
                   </div>
                   <Input
                     id="name"
-                    placeholder="Enter a name for your AI avatar"
+                    placeholder="Enter a name for your AI influencer"
                     value={personaData.name}
                     onChange={(e) => updatePersonaData({ name: e.target.value })}
                   />
-                  <p className="text-xs text-muted-foreground">
-                    Select personality tone first, then use AI Generate for name suggestions
-                  </p>
-                </div>
-
-                <div className="space-y-3">
-                  <Label>Personality Tone</Label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {TONE_OPTIONS.map((tone) => (
-                      <Card 
-                        key={tone.value}
-                        className={`cursor-pointer transition-all hover:shadow-md ${
-                          personaData.tone === tone.value 
-                            ? 'ring-2 ring-primary bg-primary/5' 
-                            : 'hover:bg-muted/50'
-                        }`}
-                        onClick={() => updatePersonaData({ tone: tone.value })}
-                      >
-                        <CardContent className="p-4">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <h4 className="font-medium">{tone.label}</h4>
-                              <p className="text-sm text-muted-foreground">{tone.description}</p>
-                            </div>
-                            {personaData.tone === tone.value && (
-                              <Badge variant="default">Selected</Badge>
-                            )}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Step 2: Images */}
-            {currentStep === 2 && (
-              <ImageUpload
-                images={personaData.images}
-                onImagesChange={(images) => updatePersonaData({ images })}
-              />
-            )}
-
-            {/* Step 3: Voice */}
-            {currentStep === 3 && (
-              <VoiceSelector
-                selectedVoiceId={personaData.selectedVoiceId}
-                onVoiceChange={(voiceId) => updatePersonaData({ selectedVoiceId: voiceId })}
-              />
-            )}
-
-            {/* Step 4: Settings */}
-            {currentStep === 4 && (
-              <div className="space-y-6">
-                <div className="space-y-3">
-                  <Label>Visual Style</Label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {STYLE_OPTIONS.map((style) => (
-                      <Card 
-                        key={style.value}
-                        className={`cursor-pointer transition-all hover:shadow-md ${
-                          personaData.base_look === style.value 
-                            ? 'ring-2 ring-primary bg-primary/5' 
-                            : 'hover:bg-muted/50'
-                        }`}
-                        onClick={() => updatePersonaData({ base_look: style.value })}
-                      >
-                        <CardContent className="p-4">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <h4 className="font-medium">{style.label}</h4>
-                              <p className="text-sm text-muted-foreground">{style.description}</p>
-                            </div>
-                            {personaData.base_look === style.value && (
-                              <Badge variant="default">Selected</Badge>
-                            )}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
                 </div>
 
                 <Card className="bg-gradient-to-r from-primary/10 to-primary/5 border-primary/20">
@@ -407,21 +309,17 @@ export const PersonaWizard = () => {
                       <div>
                         <h4 className="font-semibold mb-2">Ready to Create!</h4>
                         <p className="text-sm text-muted-foreground mb-4">
-                          Your avatar will be created with {personaData.images.length} images and selected voice. 
-                          Creation typically takes 2-3 minutes.
+                          Your AI influencer will be created with {personaData.images.length} photos and selected voice. 
+                          This takes about 2-3 minutes.
                         </p>
                         <div className="flex items-center space-x-4 text-sm">
                           <div className="flex items-center">
                             <Camera className="h-4 w-4 mr-1" />
-                            {personaData.images.length} images
+                            {personaData.images.length} photos
                           </div>
                           <div className="flex items-center">
                             <Mic className="h-4 w-4 mr-1" />
-                            ElevenLabs voice
-                          </div>
-                          <div className="flex items-center">
-                            <Settings className="h-4 w-4 mr-1" />
-                            {personaData.base_look} style
+                            Voice selected
                           </div>
                         </div>
                       </div>
@@ -453,12 +351,12 @@ export const PersonaWizard = () => {
               {isLoading ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                  Creating Persona...
+                  Creating Influencer...
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4 mr-2" />
-                  Create Persona
+                  Create Influencer
                 </>
               )}
             </Button>

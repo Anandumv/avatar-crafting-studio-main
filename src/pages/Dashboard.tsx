@@ -184,7 +184,7 @@ const Dashboard = () => {
         <div className="flex h-20 items-center justify-between px-8">
           <div className="flex items-center space-x-4">
             <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent">
-              Avatar Studio
+              InfluAI
             </h1>
             <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
           </div>
@@ -215,7 +215,7 @@ const Dashboard = () => {
               </span>
             </h2>
             <p className="text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
-              Create stunning AI-powered content with your personalized digital avatars
+              Create content with your AI influencers
             </p>
             <div className="flex justify-center items-center space-x-6 mt-6">
               <div className="flex items-center space-x-2 px-4 py-2 bg-green-100 dark:bg-green-900/30 rounded-full">
