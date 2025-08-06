@@ -81,14 +81,15 @@ export class ImageToVideoService {
       
       if (voiceId) {
         try {
-          audioUrl = await elevenLabsService.generateSpeech(script, voiceId, userId, {
-            script,
+          // Generate speech and save using simplified method
+          audioUrl = await elevenLabsService.generateSpeechAndSave(script, voiceId, userId, {
             video_generation: true,
             image_url: selectedImageUrl,
             duration,
             style
           });
-          console.log('🎵 Voice generated:', audioUrl);
+          
+          console.log('🎵 Voice generated and saved:', audioUrl);
         } catch (error) {
           console.error('Voice generation failed:', error);
           // Continue without voice for now

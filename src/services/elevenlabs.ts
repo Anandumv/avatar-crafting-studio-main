@@ -187,6 +187,31 @@ export class ElevenLabsService {
     }
   }
 
+  // Direct speech generation with automatic saving
+  async generateSpeechAndSave(text: string, voiceId: string, userId: string, metadata: any = {}): Promise<string> {
+    try {
+      console.log('🎤 Direct speech generation called:', { text: text.substring(0, 50) + '...', voiceId });
+      
+      const audioBlob = await this.generateSpeech({
+        text,
+        voice_id: voiceId,
+        voice_settings: {
+          stability: 0.5,
+          similarity_boost: 0.75
+        }
+      });
+      
+      return await this.saveAudioToSupabase(audioBlob, userId, {
+        text,
+        voice_id: voiceId,
+        ...metadata
+      });
+    } catch (error) {
+      console.error('Error in generateSpeechAndSave:', error);
+      throw error;
+    }
+  }
+
   async generateSpeechWithPersona(text: string, personaId: string, userId: string): Promise<string> {
     try {
       // Get persona details
