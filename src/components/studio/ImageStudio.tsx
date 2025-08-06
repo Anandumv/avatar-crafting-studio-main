@@ -56,6 +56,8 @@ export const ImageStudio = ({ personas }: ImageStudioProps) => {
   const readyPersonas = personas.filter(p => p.status === 'ready');
 
   const handleGenerate = async () => {
+    console.log('🎨 Image generation started');
+    
     if (!prompt.trim()) {
       toast({
         title: "Missing Prompt",
@@ -75,11 +77,13 @@ export const ImageStudio = ({ personas }: ImageStudioProps) => {
     }
 
     setIsGenerating(true);
+    console.log('🎨 Validation passed, starting generation...');
     
     try {
       // Get current user
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('User not authenticated');
+      console.log('🎨 User authenticated:', user.id);
 
       let finalPrompt = prompt;
       
@@ -90,20 +94,23 @@ export const ImageStudio = ({ personas }: ImageStudioProps) => {
           finalPrompt = `${prompt}, in the style of ${persona.base_look}, with a ${persona.tone} expression`;
         }
       }
+      console.log('🎨 Final prompt:', finalPrompt);
 
       // Use Gemini to enhance the prompt for better results
       try {
+        console.log('🎨 Enhancing prompt with Gemini...');
         finalPrompt = await geminiService.generateImagePrompt({
           prompt: finalPrompt,
           style: stylePreset,
           aspectRatio
         });
-        console.log('Enhanced prompt:', finalPrompt);
+        console.log('🎨 Enhanced prompt:', finalPrompt);
       } catch (error) {
-        console.log('Using original prompt, Gemini enhancement failed:', error);
+        console.log('🎨 Using original prompt, Gemini enhancement failed:', error);
       }
       
       // Generate images using OpenAI
+      console.log('🎨 Calling OpenAI DALL-E API...');
       const result = await openaiService.generateImages({
         prompt: finalPrompt,
         style: stylePreset,
@@ -111,8 +118,10 @@ export const ImageStudio = ({ personas }: ImageStudioProps) => {
         quality: "hd",
         n: 4
       });
+      console.log('🎨 OpenAI API response:', result);
       
       // Save images to Supabase and get public URLs
+      console.log('🎨 Saving images to Supabase...');
       const savedImages = await Promise.all(
         result.images.map(async (imageUrl) => {
           try {
@@ -130,6 +139,7 @@ export const ImageStudio = ({ personas }: ImageStudioProps) => {
           }
         })
       );
+      console.log('🎨 Images saved:', savedImages);
       
       setGeneratedImages(savedImages);
       
@@ -138,7 +148,7 @@ export const ImageStudio = ({ personas }: ImageStudioProps) => {
         description: `Created ${savedImages.length} images using ${usePersona ? 'your persona' : 'AI generation'}`,
       });
     } catch (error: any) {
-      console.error('Image generation error:', error);
+      console.error('🎨 Image generation error:', error);
       toast({
         title: "Generation Failed",
         description: error.message || "Something went wrong. Please try again.",
@@ -146,6 +156,7 @@ export const ImageStudio = ({ personas }: ImageStudioProps) => {
       });
     } finally {
       setIsGenerating(false);
+      console.log('🎨 Image generation completed');
     }
   };
 

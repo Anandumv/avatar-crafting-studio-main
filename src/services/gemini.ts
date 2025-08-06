@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 
-const GEMINI_API_KEY = import.meta.env.VITE_REPLICATE_API_KEY; // Using the Gemini key from VITE_REPLICATE_API_KEY
+const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 
 interface GeminiTextOptions {
@@ -18,7 +18,7 @@ interface GeminiImageOptions {
 export class GeminiService {
   private async makeRequest(endpoint: string, options: RequestInit) {
     if (!GEMINI_API_KEY || GEMINI_API_KEY === 'your-gemini-key-here') {
-      throw new Error('Gemini API key not configured. Please add your Gemini API key to VITE_REPLICATE_API_KEY in your .env file');
+      throw new Error('Gemini API key not configured. Please add your Gemini API key to VITE_GEMINI_API_KEY in your .env file');
     }
 
     const url = `${GEMINI_BASE_URL}${endpoint}?key=${GEMINI_API_KEY}`;
