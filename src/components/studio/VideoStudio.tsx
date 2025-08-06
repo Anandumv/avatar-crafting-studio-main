@@ -367,8 +367,13 @@ export const VideoStudio = ({ personas }: VideoStudioProps) => {
               {isGenerating && (
                 <div className="text-center">
                   <p className="text-sm text-muted-foreground">
-                    Video generation takes 2-5 minutes
+                    {useImageToVideo ? 'Veo video generation takes 1-5 minutes' : 'Video generation takes 2-5 minutes'}
                   </p>
+                  {useImageToVideo && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      🎬 Using Google Veo for image-to-video + ElevenLabs voice
+                    </p>
+                  )}
                 </div>
               )}
             </CardContent>
@@ -409,8 +414,17 @@ export const VideoStudio = ({ personas }: VideoStudioProps) => {
                     <div className="bg-primary h-2 rounded-full animate-pulse" style={{ width: '45%' }}></div>
                   </div>
                   <p className="text-sm text-muted-foreground mt-2">
-                    This may take 2-5 minutes depending on video length
+                    {useImageToVideo 
+                      ? '🎬 Google Veo is creating your video from image + voice...'
+                      : 'This may take 2-5 minutes depending on video length'
+                    }
                   </p>
+                  {useImageToVideo && (
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Step 1: Generate ElevenLabs voice ✓<br/>
+                      Step 2: Process with Google Veo (in progress...)
+                    </p>
+                  )}
                 </div>
               ) : generatedVideo ? (
                 <div className="space-y-4">

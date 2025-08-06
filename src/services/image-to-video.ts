@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { elevenLabsService } from "./elevenlabs";
+import { geminiService } from "./gemini";
 
 interface ImageToVideoOptions {
   script: string;
@@ -96,14 +97,26 @@ export class ImageToVideoService {
         }
       }
       
-      // Step 3: Create image-to-video (Currently simulated)
-      const jobId = `img2vid_${Date.now()}_${Math.random().toString(36).substring(7)}`;
-      console.log('🎬 Starting image-to-video generation...');
+      // Step 3: Create image-to-video using Google Veo
+      console.log('🎬 Starting Veo image-to-video generation...');
       
-      // Simulate processing time
-      await new Promise(resolve => setTimeout(resolve, 3000));
+      // Create video prompt based on script and style
+      const videoPrompt = this.createVideoPrompt(script, style, background);
+      console.log('🎬 Video prompt:', videoPrompt);
       
-      // Step 4: Combine image + audio into video (simulated)
+      // Generate video with Veo
+      const { videoUrl: veoVideoUrl, jobId } = await geminiService.generateVideoFromImage(
+        selectedImageUrl, 
+        videoPrompt,
+        {
+          aspectRatio: '16:9',
+          personGeneration: 'ALLOW'
+        }
+      );
+      
+      console.log('🎬 Veo video generated:', veoVideoUrl);
+      
+      // Step 4: Save video to Supabase and create database entry
       const videoMetadata = {
         script,
         source_image: selectedImageUrl,
@@ -114,20 +127,16 @@ export class ImageToVideoService {
         background,
         include_subtitles: includeSubtitles,
         job_id: jobId,
-        service: 'image-to-video',
+        service: 'veo-image-to-video',
+        veo_video_url: veoVideoUrl,
+        video_prompt: videoPrompt,
         generated_at: new Date().toISOString()
       };
       
-      // In a real implementation, this would:
-      // 1. Use RunwayML, Stable Video Diffusion, or D-ID for image animation
-      // 2. Combine the animated video with the generated audio
-      // 3. Add background and effects
-      // 4. Generate subtitles if requested
-      
-      const mockVideoUrl = await this.createVideoEntry(userId, videoMetadata);
+      const finalVideoUrl = await this.saveVideoToSupabase(veoVideoUrl, userId, videoMetadata);
       
       return {
-        videoUrl: mockVideoUrl,
+        videoUrl: finalVideoUrl,
         audioUrl: audioUrl || '',
         status: 'completed',
         jobId
@@ -161,7 +170,119 @@ export class ImageToVideoService {
   }
   
   /**
-   * Create video entry in database
+   * Create optimized video prompt for Veo based on script and style
+   */
+  private createVideoPrompt(script: string, style: string, background: string): string {
+    // Base prompt elements
+    let prompt = '';
+    
+    // Add style-specific elements
+    switch (style) {
+      case 'talking-head':
+        prompt = 'A person speaking directly to camera in a professional presentation style';
+        break;
+      case 'presentation':
+        prompt = 'An engaging presentation scene with clear communication and confident body language';
+        break;
+      case 'casual':
+        prompt = 'A relaxed, conversational scene with natural gestures and casual demeanor';
+        break;
+      case 'professional':
+        prompt = 'A formal business presentation with professional attire and confident posture';
+        break;
+      default:
+        prompt = 'A person speaking with engaging expression and natural movement';
+    }
+    
+    // Add background context
+    switch (background) {
+      case 'studio':
+        prompt += ' in a clean, professional studio setting with soft lighting';
+        break;
+      case 'office':
+        prompt += ' in a modern office environment with professional atmosphere';
+        break;
+      case 'home':
+        prompt += ' in a cozy, well-lit home setting with warm ambiance';
+        break;
+      case 'outdoor':
+        prompt += ' in a natural outdoor setting with pleasant lighting';
+        break;
+      default:
+        prompt += ' with good lighting and professional appearance';
+    }
+    
+    // Add script context (first few words to guide the video)
+    const scriptPreview = script.substring(0, 100);
+    if (scriptPreview) {
+      prompt += `. The scene should convey the mood and content of: "${scriptPreview}..."`;
+    }
+    
+    // Add quality modifiers
+    prompt += '. High quality, smooth motion, natural expressions, professional video production.';
+    
+    return prompt;
+  }
+
+  /**
+   * Save Veo-generated video to Supabase storage and database
+   */
+  private async saveVideoToSupabase(veoVideoUrl: string, userId: string, metadata: any): Promise<string> {
+    try {
+      console.log('🎬 Saving Veo video to Supabase...');
+      
+      // Download the video from Veo
+      const response = await fetch(veoVideoUrl);
+      const blob = await response.blob();
+      
+      // Generate filename
+      const filename = `generated-videos/${userId}/${Date.now()}-veo-video.mp4`;
+      
+      // Upload to Supabase Storage
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('generated-content')
+        .upload(filename, blob, {
+          contentType: 'video/mp4',
+          cacheControl: '3600',
+        });
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('generated-content')
+        .getPublicUrl(filename);
+
+      // Save to database
+      const { data, error } = await supabase
+        .from('generated_content')
+        .insert({
+          user_id: userId,
+          type: 'video',
+          public_url: publicUrl,
+          file_path: filename,
+          metadata: {
+            ...metadata,
+            file_path: filename,
+            original_veo_url: veoVideoUrl
+          }
+        })
+        .select()
+        .single();
+        
+      if (error) throw error;
+      
+      console.log('🎬 Video saved to Supabase:', publicUrl);
+      return publicUrl;
+    } catch (error) {
+      console.error('🎬 Error saving video to Supabase:', error);
+      // Fallback to original Veo URL if save fails
+      return veoVideoUrl;
+    }
+  }
+
+  /**
+   * Create video entry in database (legacy method, keeping for compatibility)
    */
   private async createVideoEntry(userId: string, metadata: any): Promise<string> {
     try {
