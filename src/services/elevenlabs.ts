@@ -23,10 +23,15 @@ interface VoiceCloneOptions {
 
 export class ElevenLabsService {
   private async makeRequest(endpoint: string, options: RequestInit) {
+    console.log('🎤 ElevenLabs makeRequest called:', endpoint);
+    
     if (!ELEVENLABS_API_KEY || ELEVENLABS_API_KEY === 'sk_your-elevenlabs-key-here') {
+      console.error('🎤 ElevenLabs API key not configured');
       throw new Error('ElevenLabs API key not configured. Please add VITE_ELEVENLABS_API_KEY to your .env file');
     }
 
+    console.log('🎤 API key configured, making request to:', `${ELEVENLABS_BASE_URL}${endpoint}`);
+    
     const response = await fetch(`${ELEVENLABS_BASE_URL}${endpoint}`, {
       ...options,
       headers: {
@@ -35,8 +40,11 @@ export class ElevenLabsService {
       },
     });
 
+    console.log('🎤 Response status:', response.status, response.statusText);
+
     if (!response.ok) {
       const error = await response.json().catch(() => ({ detail: 'Unknown error' }));
+      console.error('🎤 ElevenLabs API error:', error);
       throw new Error(error.detail || `ElevenLabs API error: ${response.status}`);
     }
 
@@ -83,7 +91,15 @@ export class ElevenLabsService {
       }
     } = options;
 
+    console.log('🎤 ElevenLabs generateSpeech called with:', {
+      text: text.substring(0, 50) + '...',
+      voice_id,
+      model_id,
+      voice_settings
+    });
+
     try {
+      console.log('🎤 Making request to ElevenLabs API...');
       const response = await this.makeRequest(`/text-to-speech/${voice_id}`, {
         method: 'POST',
         headers: {
@@ -96,9 +112,12 @@ export class ElevenLabsService {
         }),
       });
 
-      return await response.blob();
+      console.log('🎤 ElevenLabs API response received');
+      const blob = await response.blob();
+      console.log('🎤 Audio blob created, size:', blob.size, 'bytes');
+      return blob;
     } catch (error) {
-      console.error('ElevenLabs Speech Generation Error:', error);
+      console.error('🎤 ElevenLabs Speech Generation Error:', error);
       throw error;
     }
   }

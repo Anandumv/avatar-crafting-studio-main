@@ -56,6 +56,8 @@ export const VoiceStudio = ({ personas }: VoiceStudioProps) => {
   const readyPersonas = personas.filter(p => p.status === 'ready' && p.voice_model_path);
 
   const handleGenerate = async () => {
+    console.log('🎤 Voice generation started');
+    
     if (!text.trim()) {
       toast({
         title: "Missing Text",
@@ -75,18 +77,22 @@ export const VoiceStudio = ({ personas }: VoiceStudioProps) => {
     }
 
     setIsGenerating(true);
+    console.log('🎤 Validation passed, starting voice generation...');
     
     try {
       // Get current user
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('User not authenticated');
+      console.log('🎤 User authenticated:', user.id);
 
       let audioUrl: string;
       
       if (usePersona && selectedPersona) {
+        console.log('🎤 Using persona voice:', selectedPersona);
         // Generate speech using persona voice
         audioUrl = await elevenLabsService.generateSpeechWithPersona(text, selectedPersona, user.id);
       } else {
+        console.log('🎤 Using default ElevenLabs voice with style:', voiceStyle);
         // Generate speech using default voice
         const audioBlob = await elevenLabsService.generateSpeech({
           text,
@@ -96,8 +102,10 @@ export const VoiceStudio = ({ personas }: VoiceStudioProps) => {
             style: voiceStyle === 'energetic' ? 0.8 : voiceStyle === 'calm' ? 0.2 : 0.5,
           }
         });
+        console.log('🎤 Audio blob generated, size:', audioBlob.size, 'bytes');
         
         // Save to Supabase
+        console.log('🎤 Saving audio to Supabase...');
         audioUrl = await elevenLabsService.saveAudioToSupabase(audioBlob, user.id, {
           text,
           voice_style: voiceStyle,
@@ -107,6 +115,7 @@ export const VoiceStudio = ({ personas }: VoiceStudioProps) => {
         });
       }
       
+      console.log('🎤 Audio URL generated:', audioUrl);
       setGeneratedAudio(audioUrl);
       
       toast({
@@ -114,7 +123,7 @@ export const VoiceStudio = ({ personas }: VoiceStudioProps) => {
         description: `Created speech using ${usePersona ? 'your persona voice' : 'AI voice'}`,
       });
     } catch (error: any) {
-      console.error('Voice generation error:', error);
+      console.error('🎤 Voice generation error:', error);
       toast({
         title: "Generation Failed",
         description: error.message || "Something went wrong. Please try again.",
@@ -122,6 +131,7 @@ export const VoiceStudio = ({ personas }: VoiceStudioProps) => {
       });
     } finally {
       setIsGenerating(false);
+      console.log('🎤 Voice generation completed');
     }
   };
 
