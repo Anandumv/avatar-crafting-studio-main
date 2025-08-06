@@ -22,6 +22,7 @@ import {
 import { ImageStudio } from "@/components/studio/ImageStudio";
 import { VoiceStudio } from "@/components/studio/VoiceStudio";
 import { VideoStudio } from "@/components/studio/VideoStudio";
+import { HeyGenStudio } from "@/components/studio/HeyGenStudio";
 import { ContentLibrary } from "@/components/library/ContentLibrary";
 import { ApiTestPanel } from "@/components/ApiTestPanel";
 import { LoadingDebug } from "@/components/LoadingDebug";
@@ -271,8 +272,15 @@ const Dashboard = () => {
               </p>
             </div>
             
-            <Tabs defaultValue="image" className="w-full">
-              <TabsList className="grid w-full grid-cols-3 bg-white/80 dark:bg-slate-800/80 backdrop-blur-lg border border-white/20 rounded-2xl p-2 shadow-lg max-w-md mx-auto">
+            <Tabs defaultValue="heygen" className="w-full">
+              <TabsList className="grid w-full grid-cols-4 bg-white/80 dark:bg-slate-800/80 backdrop-blur-lg border border-white/20 rounded-2xl p-2 shadow-lg max-w-2xl mx-auto">
+                <TabsTrigger 
+                  value="heygen" 
+                  className="flex items-center space-x-2 rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500 data-[state=active]:to-purple-500 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+                >
+                  <Play className="h-4 w-4" />
+                  <span>HeyGen</span>
+                </TabsTrigger>
                 <TabsTrigger 
                   value="image" 
                   className="flex items-center space-x-2 rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-500 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
@@ -295,6 +303,10 @@ const Dashboard = () => {
                   <span>Video</span>
                 </TabsTrigger>
               </TabsList>
+
+              <TabsContent value="heygen" className="mt-6">
+                <HeyGenStudio />
+              </TabsContent>
 
               <TabsContent value="image" className="mt-6">
                 <ImageStudio personas={personas} />
