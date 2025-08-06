@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "@/hooks/use-toast";
 import { ImageUpload } from "./ImageUpload";
-import { VoiceUpload } from "./VoiceUpload";
+import { VoiceSelector } from "./VoiceSelector";
 import { openaiService } from "@/services/openai";
 import { elevenLabsService } from "@/services/elevenlabs";
 import { 
@@ -31,13 +31,13 @@ interface PersonaData {
   tone: string;
   base_look: string;
   images: File[];
-  voiceClip: File | null;
+  selectedVoiceId: string | null;
 }
 
 const STEPS = [
   { id: 1, title: "Basic Info", icon: User, description: "Name and personality" },
   { id: 2, title: "Images", icon: Camera, description: "Upload training photos" },
-  { id: 3, title: "Voice", icon: Mic, description: "Record voice sample" },
+  { id: 3, title: "Voice", icon: Mic, description: "Choose voice from library" },
   { id: 4, title: "Settings", icon: Settings, description: "Final configuration" },
 ];
 
@@ -67,7 +67,7 @@ export const PersonaWizard = () => {
     tone: "",
     base_look: "",
     images: [],
-    voiceClip: null,
+    selectedVoiceId: null,
   });
   const navigate = useNavigate();
 
@@ -126,7 +126,7 @@ export const PersonaWizard = () => {
       case 2:
         return personaData.images.length >= 5;
       case 3:
-        return personaData.voiceClip !== null;
+        return personaData.selectedVoiceId !== null;
       case 4:
         return personaData.base_look.length > 0;
       default:
@@ -170,29 +170,11 @@ export const PersonaWizard = () => {
         }
       }
 
-      // Upload voice clip and create voice clone
-      if (personaData.voiceClip) {
-        const voiceFileName = `${persona.id}/voice_sample.${personaData.voiceClip.name.split('.').pop()}`;
-        
-        const { error: voiceError } = await supabase.storage
-          .from("persona-audio")
-          .upload(voiceFileName, personaData.voiceClip);
-
-        if (voiceError) {
-          console.error("Error uploading voice:", voiceError);
-        } else {
-          // Create voice clone with ElevenLabs
-          try {
-            await elevenLabsService.createPersonaVoice(persona.id, personaData.voiceClip, user.id);
-          } catch (cloneError) {
-            console.error("Error cloning voice:", cloneError);
-          }
-        }
-
-        // Update persona with voice path
+      // Store selected ElevenLabs voice ID
+      if (personaData.selectedVoiceId) {
         await supabase
           .from("personas")
-          .update({ voice_model_path: voiceFileName })
+          .update({ voice_model_path: `elevenlabs_${personaData.selectedVoiceId}` })
           .eq("id", persona.id);
       }
 
@@ -380,9 +362,9 @@ export const PersonaWizard = () => {
 
             {/* Step 3: Voice */}
             {currentStep === 3 && (
-              <VoiceUpload
-                voiceClip={personaData.voiceClip}
-                onVoiceChange={(voiceClip) => updatePersonaData({ voiceClip })}
+              <VoiceSelector
+                selectedVoiceId={personaData.selectedVoiceId}
+                onVoiceChange={(voiceId) => updatePersonaData({ selectedVoiceId: voiceId })}
               />
             )}
 
@@ -425,8 +407,8 @@ export const PersonaWizard = () => {
                       <div>
                         <h4 className="font-semibold mb-2">Ready to Create!</h4>
                         <p className="text-sm text-muted-foreground mb-4">
-                          Your persona will be trained with {personaData.images.length} images and your voice sample. 
-                          Training typically takes 5-10 minutes.
+                          Your avatar will be created with {personaData.images.length} images and selected voice. 
+                          Creation typically takes 2-3 minutes.
                         </p>
                         <div className="flex items-center space-x-4 text-sm">
                           <div className="flex items-center">
@@ -435,7 +417,7 @@ export const PersonaWizard = () => {
                           </div>
                           <div className="flex items-center">
                             <Mic className="h-4 w-4 mr-1" />
-                            Voice sample
+                            ElevenLabs voice
                           </div>
                           <div className="flex items-center">
                             <Settings className="h-4 w-4 mr-1" />

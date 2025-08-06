@@ -48,11 +48,26 @@ export class ElevenLabsService {
       const response = await this.makeRequest('/voices', {
         method: 'GET',
       });
-      return await response.json();
+      const data = await response.json();
+      return data.voices || [];
     } catch (error) {
       console.error('Error fetching voices:', error);
-      throw error;
+      // Return default voices if API fails
+      return this.getDefaultVoices();
     }
+  }
+
+  private getDefaultVoices() {
+    return [
+      { voice_id: "21m00Tcm4TlvDq8ikWAM", name: "Rachel", gender: "female", accent: "american", description: "Calm and professional" },
+      { voice_id: "AZnzlk1XvdvUeBnXmlld", name: "Domi", gender: "female", accent: "american", description: "Young and energetic" },
+      { voice_id: "EXAVITQu4vr4xnSDxMaL", name: "Bella", gender: "female", accent: "american", description: "Friendly and warm" },
+      { voice_id: "ErXwobaYiN019PkySvjV", name: "Antoni", gender: "male", accent: "american", description: "Deep and authoritative" },
+      { voice_id: "VR6AewLTigWG4xSOukaG", name: "Arnold", gender: "male", accent: "american", description: "Confident and strong" },
+      { voice_id: "pNInz6obpgDQGcFmaJgB", name: "Adam", gender: "male", accent: "american", description: "Casual and natural" },
+      { voice_id: "yoZ06aMxZJJ28mfd3POQ", name: "Sam", gender: "male", accent: "american", description: "Youthful and clear" },
+      { voice_id: "CYw3kZ02Hs0563khs1Fj", name: "Emily", gender: "female", accent: "american", description: "Professional narrator" }
+    ];
   }
 
   async generateSpeech(options: VoiceGenerationOptions): Promise<Blob> {
@@ -170,19 +185,9 @@ export class ElevenLabsService {
       // Use cloned voice if available, otherwise default voice
       let voiceId = "21m00Tcm4TlvDq8ikWAM"; // Default voice (Rachel)
       
-      // If persona has a voice model, try to use it
-      if (persona.voice_model_path) {
-        // For now, we'll use the default voice since we don't have persona_voices table
-        // In future, you could add elevenlabs_voice_id to personas table
-        // const voiceData = await supabase
-        //   .from('personas')
-        //   .select('elevenlabs_voice_id')
-        //   .eq('id', personaId)
-        //   .single();
-        //   
-        // if (voiceData?.elevenlabs_voice_id) {
-        //   voiceId = voiceData.elevenlabs_voice_id;
-        // }
+      // If persona has a voice model, extract the voice ID
+      if (persona.voice_model_path && persona.voice_model_path.startsWith('elevenlabs_')) {
+        voiceId = persona.voice_model_path.replace('elevenlabs_', '');
       }
 
       // Adjust voice settings based on persona tone
