@@ -82,14 +82,14 @@ export class VideoService {
       // In a real implementation, you'd upload the actual video file
       // For now, we'll just create a database entry
       const { data, error } = await supabase
-        .from('content')
+        .from('generated_content')
         .insert({
           user_id: userId,
           type: 'video',
-          file_url: `https://example.com/mock-video-${Date.now()}.mp4`, // Mock URL
+          public_url: `https://example.com/mock-video-${Date.now()}.mp4`, // Mock URL
+          file_path: filename,
           metadata: {
-            ...metadata,
-            file_path: filename
+            ...metadata
           }
         })
         .select()
@@ -154,7 +154,7 @@ export class VideoService {
     try {
       // Check the status of a video generation job
       const { data, error } = await supabase
-        .from('content')
+        .from('generated_content')
         .select('*')
         .eq('metadata->>job_id', jobId)
         .single();

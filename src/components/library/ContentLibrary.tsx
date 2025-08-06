@@ -21,7 +21,8 @@ import {
 interface GeneratedContent {
   id: string;
   type: 'image' | 'audio' | 'video';
-  file_url: string;
+  public_url: string;
+  file_path: string;
   metadata: any;
   created_at: string;
 }
@@ -42,7 +43,7 @@ export const ContentLibrary = ({ userId }: ContentLibraryProps) => {
   const fetchContent = async () => {
     try {
       const { data, error } = await supabase
-        .from('content')
+        .from('generated_content')
         .select('*')
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
@@ -176,7 +177,7 @@ export const ContentLibrary = ({ userId }: ContentLibraryProps) => {
                     <>
                       <div className="aspect-square relative group">
                         <img
-                          src={item.file_url}
+                          src={item.public_url}
                           alt="Generated content"
                           className="w-full h-full object-cover"
                           onError={(e) => {
@@ -184,13 +185,13 @@ export const ContentLibrary = ({ userId }: ContentLibraryProps) => {
                           }}
                         />
                         <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center space-x-2">
-                          <Button size="sm" variant="secondary" onClick={() => window.open(item.file_url, '_blank')}>
+                          <Button size="sm" variant="secondary" onClick={() => window.open(item.public_url, '_blank')}>
                             <Eye className="h-4 w-4" />
                           </Button>
-                          <Button size="sm" variant="secondary" onClick={() => downloadContent(item.file_url, `image-${item.id}.png`)}>
+                          <Button size="sm" variant="secondary" onClick={() => downloadContent(item.public_url, `image-${item.id}.png`)}>
                             <Download className="h-4 w-4" />
                           </Button>
-                          <Button size="sm" variant="destructive" onClick={() => deleteContent(item.id, item.file_url)}>
+                          <Button size="sm" variant="destructive" onClick={() => deleteContent(item.id, item.public_url)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -223,15 +224,15 @@ export const ContentLibrary = ({ userId }: ContentLibraryProps) => {
                         </div>
                         <div className="flex space-x-1">
                           <Button size="sm" variant="outline" onClick={() => {
-                            const audio = new Audio(item.file_url);
+                            const audio = new Audio(item.public_url);
                             audio.play().catch(console.error);
                           }}>
                             <Play className="h-4 w-4" />
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => downloadContent(item.file_url, `audio-${item.id}.mp3`)}>
+                          <Button size="sm" variant="outline" onClick={() => downloadContent(item.public_url, `audio-${item.id}.mp3`)}>
                             <Download className="h-4 w-4" />
                           </Button>
-                          <Button size="sm" variant="destructive" onClick={() => deleteContent(item.id, item.file_url)}>
+                          <Button size="sm" variant="destructive" onClick={() => deleteContent(item.id, item.public_url)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -249,10 +250,10 @@ export const ContentLibrary = ({ userId }: ContentLibraryProps) => {
                         </div>
                         <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
                           <div className="flex space-x-1">
-                            <Button size="sm" variant="secondary" onClick={() => window.open(item.file_url, '_blank')}>
+                            <Button size="sm" variant="secondary" onClick={() => window.open(item.public_url, '_blank')}>
                               <Eye className="h-4 w-4" />
                             </Button>
-                            <Button size="sm" variant="destructive" onClick={() => deleteContent(item.id, item.file_url)}>
+                            <Button size="sm" variant="destructive" onClick={() => deleteContent(item.id, item.public_url)}>
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </div>

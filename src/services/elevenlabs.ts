@@ -167,16 +167,16 @@ export class ElevenLabsService {
         .from('generated-content')
         .getPublicUrl(filename);
 
-      // Save metadata to database - using 'content' table that exists
+      // Save metadata to database - using 'generated_content' table with proper RLS
       await supabase
-        .from('content')
+        .from('generated_content')
         .insert({
           user_id: userId,
           type: 'audio',
-          file_url: publicUrl,
+          public_url: publicUrl,
+          file_path: filename,
           metadata: {
-            ...metadata,
-            file_path: filename
+            ...metadata
           }
         });
 

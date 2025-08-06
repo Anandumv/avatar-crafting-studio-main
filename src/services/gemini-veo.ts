@@ -143,13 +143,14 @@ export class GeminiVeoService {
     try {
       const filename = `generated-videos/${userId}/${Date.now()}-gemini-veo.mp4`;
       
-      // Create database entry for the video - using 'content' table that exists
+      // Create database entry for the video - using 'generated_content' table with proper RLS
       const { data, error } = await supabase
-        .from('content')
+        .from('generated_content')
         .insert({
           user_id: userId,
           type: 'video',
-          file_url: `https://example.com/gemini-veo-${Date.now()}.mp4`, // Mock URL
+          public_url: `https://example.com/gemini-veo-${Date.now()}.mp4`, // Mock URL
+          file_path: `mock-video-${Date.now()}.mp4`,
           metadata: {
             ...metadata,
             file_path: filename
@@ -170,7 +171,7 @@ export class GeminiVeoService {
   async checkVideoStatus(jobId: string): Promise<VideoGenerationResult> {
     try {
       const { data, error } = await supabase
-        .from('content')
+        .from('generated_content')
         .select('*')
         .eq('metadata->>job_id', jobId)
         .single();
