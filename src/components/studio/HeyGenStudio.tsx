@@ -304,37 +304,97 @@ export const HeyGenStudio = () => {
 
   return (
     <div className="space-y-6">
-      {/* Progress Header */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <Sparkles className="h-5 w-5" />
-            <span>HeyGen-Style Avatar Video Creation</span>
-          </CardTitle>
-          <CardDescription>
-            Upload your photo → Create avatar → Generate videos
-          </CardDescription>
+      {/* Premium Progress Header */}
+      <Card className="bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50 dark:from-indigo-900/20 dark:via-purple-900/20 dark:to-pink-900/20 border-2 border-indigo-200/50 dark:border-indigo-700/50 shadow-xl">
+        <CardHeader className="pb-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl shadow-lg">
+                <Sparkles className="h-6 w-6 text-white" />
+              </div>
+              <div>
+                <CardTitle className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                  AI Avatar Video Studio
+                </CardTitle>
+                <CardDescription className="text-lg font-medium text-muted-foreground">
+                  Professional avatar videos in 3 simple steps
+                </CardDescription>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Badge className="bg-gradient-to-r from-emerald-500 to-teal-500 text-white border-0 px-3 py-1 text-sm font-semibold">
+                🚀 AI Powered
+              </Badge>
+              <Badge className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white border-0 px-3 py-1 text-sm font-semibold">
+                ⚡ Fast Generation
+              </Badge>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <Progress value={progress} className="w-full" />
-            <div className="flex justify-between text-sm">
-              <div className={`flex items-center space-x-1 ${currentStep === 'upload' || progress > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
-                <Upload className="h-4 w-4" />
-                <span>Upload Image</span>
-                {progress >= 25 && <CheckCircle className="h-4 w-4 text-green-500" />}
+          <div className="space-y-6">
+            <div className="relative">
+              <Progress 
+                value={progress} 
+                className="w-full h-3 bg-gray-200 dark:bg-gray-700" 
+              />
+              <div className="absolute top-0 left-0 w-full h-3 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full opacity-20"></div>
+            </div>
+            <div className="flex justify-between items-center">
+              <div className={`flex flex-col items-center space-y-2 transition-all duration-300 ${
+                currentStep === 'upload' || progress > 0 ? 'scale-105' : 'opacity-60'
+              }`}>
+                <div className={`p-3 rounded-2xl ${
+                  progress >= 25 
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg' 
+                    : 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400'
+                }`}>
+                  {progress >= 25 ? <CheckCircle className="h-6 w-6" /> : <Upload className="h-6 w-6" />}
+                </div>
+                <div className="text-center">
+                  <div className="font-semibold text-sm">Upload Photo</div>
+                  <div className="text-xs text-muted-foreground">High quality portrait</div>
+                </div>
               </div>
-              <ArrowRight className="h-4 w-4 text-muted-foreground" />
-              <div className={`flex items-center space-x-1 ${currentStep === 'avatar' || progress > 50 ? 'text-primary' : 'text-muted-foreground'}`}>
-                <User className="h-4 w-4" />
-                <span>Create Avatar</span>
-                {progress >= 75 && <CheckCircle className="h-4 w-4 text-green-500" />}
+              
+              <div className="flex-1 mx-4">
+                <div className="h-0.5 bg-gradient-to-r from-indigo-300 to-purple-300 dark:from-indigo-700 dark:to-purple-700"></div>
               </div>
-              <ArrowRight className="h-4 w-4 text-muted-foreground" />
-              <div className={`flex items-center space-x-1 ${currentStep === 'video' || progress > 75 ? 'text-primary' : 'text-muted-foreground'}`}>
-                <Video className="h-4 w-4" />
-                <span>Generate Video</span>
-                {progress >= 100 && <CheckCircle className="h-4 w-4 text-green-500" />}
+              
+              <div className={`flex flex-col items-center space-y-2 transition-all duration-300 ${
+                currentStep === 'avatar' || progress > 50 ? 'scale-105' : 'opacity-60'
+              }`}>
+                <div className={`p-3 rounded-2xl ${
+                  progress >= 75 
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg' 
+                    : 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400'
+                }`}>
+                  {progress >= 75 ? <CheckCircle className="h-6 w-6" /> : <User className="h-6 w-6" />}
+                </div>
+                <div className="text-center">
+                  <div className="font-semibold text-sm">Create Avatar</div>
+                  <div className="text-xs text-muted-foreground">AI processing</div>
+                </div>
+              </div>
+              
+              <div className="flex-1 mx-4">
+                <div className="h-0.5 bg-gradient-to-r from-purple-300 to-pink-300 dark:from-purple-700 dark:to-pink-700"></div>
+              </div>
+              
+              <div className={`flex flex-col items-center space-y-2 transition-all duration-300 ${
+                currentStep === 'video' || progress > 75 ? 'scale-105' : 'opacity-60'
+              }`}>
+                <div className={`p-3 rounded-2xl ${
+                  progress >= 100 
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg' 
+                    : 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400'
+                }`}>
+                  {progress >= 100 ? <CheckCircle className="h-6 w-6" /> : <Video className="h-6 w-6" />}
+                </div>
+                <div className="text-center">
+                  <div className="font-semibold text-sm">Generate Video</div>
+                  <div className="text-xs text-muted-foreground">HD quality</div>
+                </div>
               </div>
             </div>
           </div>
